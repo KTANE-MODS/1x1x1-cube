@@ -6,9 +6,11 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 using KModkit;
 using Rnd = UnityEngine.Random;
+using UnityEditor;
 
 public class Cube : MonoBehaviour
 {
+    public KMRuleSeedable RuleSeedable;
     public KMBombInfo Bomb;
     public KMAudio Audio;
 
@@ -69,6 +71,8 @@ public class Cube : MonoBehaviour
 
     const float inputTime = .5f; //the amount of time it takes for the cube to rotate when button is pressed 
 
+    Rule[] rules;
+
     enum Rotation
     {
         Up,
@@ -79,7 +83,8 @@ public class Cube : MonoBehaviour
         Counter
     }
 
-    bool debug = false;
+    [SerializeField]
+    bool debug;
     void Awake()
     {
         ModuleId = ModuleIdCounter++;
@@ -137,6 +142,65 @@ public class Cube : MonoBehaviour
 
     void Start()
     {
+        MonoRandom rnd = RuleSeedable.GetRNG();
+        Logging(string.Format("Using Rule Seed {0}", rnd.Seed));
+
+        
+        if (rnd.Seed == 1)
+        {
+            // Here, initialize the default values that are used for Rule Seed 1
+            // Those are the rules used by players if they don't use Rule Seed, which is the majority of times,
+            // so manually designing those to be as fun as possible is a good idea!
+            rules = new Rule[]
+            {
+                new Rule(Operation.Add, Edgework.AABatteries),
+                new Rule(Operation.Add, Edgework.RCAPort),
+                new Rule(Operation.Add, Edgework.LitIndicators),
+                new Rule(Operation.Add, Edgework.SerialDigitCount),
+                new Rule(Operation.Subtract, Edgework.PortPlates),
+
+                new Rule(Operation.Add, Edgework.DBatteries),
+                new Rule(Operation.Add, Edgework.SerialPort),
+                new Rule(Operation.Subtract, Edgework.UnlitIndicators),
+                new Rule(Operation.Add, Edgework.SerialConsonants),
+                new Rule(Operation.Add, Edgework.Four),
+
+                new Rule(Operation.Add, Edgework.Batteries),
+                new Rule(Operation.Add, Edgework.DVIPort),
+                new Rule(Operation.Subtract, Edgework.LitIndicators),
+                new Rule(Operation.Add, Edgework.SerialLetters),
+                new Rule(Operation.Add, Edgework.PortPlates),
+
+                new Rule(Operation.Subtract, Edgework.AABatteries),
+                new Rule(Operation.Add, Edgework.PS2Port),
+                new Rule(Operation.Add, Edgework.UnlitIndicators),
+                new Rule(Operation.Subtract, Edgework.SerialLetters),
+                new Rule(Operation.Multiply, Edgework.PortPlates),
+
+                new Rule(Operation.Subtract, Edgework.DBatteries),
+                new Rule(Operation.Add, Edgework.ParallelPort),
+                new Rule(Operation.Multiply, Edgework.UnlitIndicators),
+                new Rule(Operation.Subtract, Edgework.SerialDigitCount),
+                new Rule(Operation.Multiply, Edgework.Two),
+
+                new Rule(Operation.Subtract, Edgework.Batteries),
+                new Rule(Operation.Add, Edgework.RJPort),
+                new Rule(Operation.Multiply, Edgework.LitIndicators),
+                new Rule(Operation.Add, Edgework.SerialVowels),
+                new Rule(Operation.Add, Edgework.Eight),
+            };
+        }
+        else
+        {
+            // Shuffle your rules and values here otherwise
+            for(int i = 0; i < 30; i++)
+            {
+                rules[i] = new Rule(
+                    (Operation)rnd.Next(Operation.GetValues(typeof(Operation)).Length),
+                    (Edgework)rnd.Next(Edgework.GetValues(typeof(Edgework)).Length)
+                );
+            }
+        }
         SetCube();
         GetEdgework();
         GetAnswer();
@@ -361,17 +425,17 @@ public class Cube : MonoBehaviour
          
         portPlates = Bomb.GetPortPlateCount();
 
-        digitsInSerialNum = serialNumber.Where(c => Char.IsDigit(c)).Count();
+        digitsInSerialNum = serialNumber.Count(c => Char.IsDigit(c));
         lettersInSerialNum = serialNumber.Length - digitsInSerialNum;
-        constantsInSerialNum = Bomb.GetSerialNumberLetters().Where(c => !IsVowel(c)).Count();
+        constantsInSerialNum = Bomb.GetSerialNumberLetters().Count(c => !IsVowel(c));
     }
 
     void SetCube()
     {
         if (debug)
         {
-            row = 6;
-            col = 9;
+            row = 3;
+            col = 0;
         }
 
         else
@@ -450,7 +514,7 @@ public class Cube : MonoBehaviour
         for (int i = 0; i < 6; i++)
         {
             char c = serialNumber[i];
-            int edgeworkNum = Char.IsDigit(c) ? c - 48 : c - 64;
+            int edgeworkNum = Char.IsDigit(c) ? c - '0' : c - 'A' + 1;
             int modifier = i / 3 == 0 ? row : col;
             int sum = edgeworkNum + modifier;
 
@@ -462,15 +526,37 @@ public class Cube : MonoBehaviour
         Logging($"Starting numbers {string.Join(", ", arr)}");
 
 
-        nums[0] = GetTopNewNumber(nums[0]);
-        nums[1] = GetLeftNewNumber(nums[1]);
-        nums[2] = GetFrontNewNumber(nums[2]);
-        nums[3] = GetRightNewNumber(nums[3]);
-        nums[4] = GetBottomNewNumber(nums[4]);
+        Color[] colorOrder = new Color[] { g, b, r, w, y, o};
+
+        string[] faceOrder = new string[] { "Top", "Left", "Front", "Right", "Bottom" };
+
+        Color[] faceColorOrder = new Color[] { topFace, leftFace, frontFace, rightFace, bottomFace };
+
+        Dictionary<Color, string> colorStringDict = new Dictionary<Color, string>()
+        {
+            [g] = "green",
+            [b] = "blue",
+            [r] = "red",
+            [w] = "white",
+            [y] = "yellow",
+            [o] = "orange",
+        };
+
+        Debug.Log("Rule count: " + rules.Length);
+
+        for (int i = 0; i < 5; i++)
+        {
+            Color color = faceColorOrder[i];
+            int colorIndex = Array.IndexOf(colorOrder, faceColorOrder[i]);
+            int ruleIndex = colorIndex * 5 + i;
+            nums[i] = GetNewNumber(faceOrder[i], colorStringDict[color], nums[i], rules[ruleIndex]);
+        }
 
         arr = nums.Select(x => "" + x.ToString()).ToArray();
 
         Logging($"Modified numbers are {string.Join(", ", arr)}");
+
+        string[] answerIndex = new string[] {"U", "L", "R", "D", "C", "CC"};
 
         answer = new List<string>();
 
@@ -485,34 +571,43 @@ public class Cube : MonoBehaviour
 
             n %= 6;
 
-            switch (n)
-            {
-                case 0:
-                    answer.Add("U");
-                    break;
-                case 1:
-                    answer.Add("L");
-                    break;
-
-                case 2:
-                    answer.Add("R");
-                    break;
-
-                case 3:
-                    answer.Add("D");
-                    break;
-
-                case 4:
-                    answer.Add("C");
-                    break;
-
-                case 5:
-                    answer.Add("CC");
-                    break;
-            }
+            answer.Add(answerIndex[n]);
         }
 
         Logging($"Answer is {string.Join(", ", answer.ToArray())}");
+    }
+
+    int GetNewNumber(string face, string color, int oldNum, Rule rule)
+    {
+        int newNum = 0;
+        int edgeworkNum = rule.GetEdgeworkNum(Bomb);
+        string edgeworkName = rule.GetEdgeworkName();
+        string log = "";
+
+        log = $"{face} Face is {color}. ";
+        switch (rule.operation)
+        {
+            case Operation.Add:
+                newNum = oldNum + edgeworkNum;
+                log += $"Adding {edgeworkName} ({edgeworkNum}) to {oldNum}.";
+                break;
+            case Operation.Subtract:
+                newNum = oldNum - edgeworkNum;
+                log += $"Subtracting {edgeworkName} ({edgeworkNum}) from {oldNum}.";
+                break;
+            case Operation.Multiply:
+                newNum = oldNum * edgeworkNum;
+                log += $"Multiplying {oldNum} by {edgeworkName} ({edgeworkNum}).";
+                break;
+            case Operation.Divide:
+                newNum = oldNum / edgeworkNum;
+                log += $"Dividing {oldNum} by {edgeworkName} ({edgeworkNum}).";
+                break;
+            default:
+                throw new Exception(string.Format("Invalid operation: {0}", rule.operation));
+        }
+        Logging(log);
+        return newNum;
     }
 
     int GetTopNewNumber(int oldNum)
@@ -740,7 +835,7 @@ public class Cube : MonoBehaviour
 
     bool IsVowel(char c)
     {
-        return "AEIOU".IndexOf(c) > -1;
+        return "AEIOU".Contains(c);
     }
     void Logging(string log)
     {
@@ -840,9 +935,12 @@ public class Cube : MonoBehaviour
                     yield return Rotate(Rotation.Clock, inputTime, false);
                     break;
 
-                default: //CC
-                    yield return Rotate(Rotation.Counter, inputTime, false);
+                case "CC":
+                yield return Rotate(Rotation.Clock, inputTime, false);
                     break;
+
+                default:
+                    throw new Exception(string.Format("Invalid command: {0}", m));
             } 
 
 
