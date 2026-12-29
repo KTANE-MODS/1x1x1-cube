@@ -1,12 +1,11 @@
-﻿using System;
+﻿using HarmonyLib;
+using KModkit;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using UnityEngine;
-using KModkit;
 using Rnd = UnityEngine.Random;
-using UnityEditor;
 
 public class Cube : MonoBehaviour
 {
@@ -42,14 +41,8 @@ public class Cube : MonoBehaviour
 
     private bool rotating = false;
 
-    private int row;
-    private int col;
 
     private Color topFace, leftFace, frontFace, rightFace, bottomFace, backFace;
-
-    private int aaBatteryCount, batteryCount, holderCount, dBatteryCount, litIndicatorNum, unlitIndicatorNum, digitsInSerialNum, constantsInSerialNum, lettersInSerialNum, portPlates;
-
-    private string serialNumber;
 
     private List<string> answer;
     private List<string> inputList;
@@ -83,28 +76,20 @@ public class Cube : MonoBehaviour
         Counter
     }
 
+    Dictionary<Color, string> colorStringDict;
+
+
+    [Header("Debug")]
     [SerializeField]
     bool debug;
+    [SerializeField]
+    [Range(0, 9)]
+    private int row, col;
     void Awake()
     {
         ModuleId = ModuleIdCounter++;
 
         GetComponents();
-
-        grid = new Color[,]
-        {
-            { g, y, r, w, y, w, y, g, y, r},
-            { r, g, w, b, g, r, w, r, g, b},
-            { b, o, g, y, r, w, b, g, y, o},
-            { y, b, w, r, b, y, w, o, r, b},
-            { r, w, b, y, o, r, o, y, b, g},
-            { o, r, g, w, r, b, w, o, r, b},
-            { b, g, r, b, y, w, y, b, g, w},
-            { r, o, y, g, w, b, r, y, w, b},
-            { o, w, o, w, g, r, g, b, r, w},
-            { y, g, y, b, o, g, b, o, g, o},
-        };
-
 
         colorDictionary = new Dictionary<Color, Material>()
         {
@@ -116,41 +101,20 @@ public class Cube : MonoBehaviour
             [w] = whiteMaterial,
         };
 
-        upButton.OnInteract += delegate () { upButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Up, inputTime, false)); return false; };
-        downButton.OnInteract += delegate () { downButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Down, inputTime, false)); return false; };
-
-        leftButton.OnInteract += delegate () { leftButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Left, inputTime, false)); return false; };
-        rightButton.OnInteract += delegate () { rightButton.AddInteractionPunch(1f);  if (!disableButtons) StartCoroutine(Rotate(Rotation.Right, inputTime, false)); return false; };
-
-        clockButton.OnInteract += delegate () { clockButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Clock, inputTime, false)); return false; };
-        counterButton.OnInteract += delegate () { counterButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Counter, inputTime, false)); return false; };
-        resetButton.OnInteract += delegate () { resetButton.AddInteractionPunch(1f); if (!disableButtons && !rotating && !timerStarted) StartCoroutine(ResetButton(true)); return false; };
-
-        startButton.OnInteract += delegate () { startButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(StartButton()); return false; };
-
-
-        oppositeMoves = new Dictionary<Rotation, Rotation>()
+        colorStringDict = new Dictionary<Color, string>()
         {
-            [Rotation.Up] = Rotation.Down,
-            [Rotation.Down] = Rotation.Up,
-            [Rotation.Left] = Rotation.Right,
-            [Rotation.Right] = Rotation.Left,
-            [Rotation.Counter] = Rotation.Clock,
-            [Rotation.Clock] = Rotation.Counter,
+            [g] = "green",
+            [b] = "blue",
+            [r] = "red",
+            [w] = "white",
+            [y] = "yellow",
+            [o] = "orange",
         };
-    }
 
-    void Start()
-    {
         MonoRandom rnd = RuleSeedable.GetRNG();
         Logging(string.Format("Using Rule Seed {0}", rnd.Seed));
-
-        
         if (rnd.Seed == 1)
         {
-            // Here, initialize the default values that are used for Rule Seed 1
-            // Those are the rules used by players if they don't use Rule Seed, which is the majority of times,
-            // so manually designing those to be as fun as possible is a good idea!
             rules = new Rule[]
             {
                 new Rule(Operation.Add, Edgework.AABatteries),
@@ -189,20 +153,86 @@ public class Cube : MonoBehaviour
                 new Rule(Operation.Add, Edgework.SerialVowels),
                 new Rule(Operation.Add, Edgework.Eight),
             };
+
+            grid = new Color[,]
+            {
+                { g, y, r, w, y, w, y, g, y, r},
+                { r, g, w, b, g, r, w, r, g, b},
+                { b, o, g, y, r, w, b, g, y, o},
+                { y, b, w, r, b, y, w, o, r, b},
+                { r, w, b, y, o, r, o, y, b, g},
+                { o, r, g, w, r, b, w, o, r, b},
+                { b, g, r, b, y, w, y, b, g, w},
+                { r, o, y, g, w, b, r, y, w, b},
+                { o, w, o, w, g, r, g, b, r, w},
+                { y, g, y, b, o, g, b, o, g, o},
+            };
         }
         else
         {
-            // Shuffle your rules and values here otherwise
-            for(int i = 0; i < 30; i++)
+            rules = new Rule[30];
+            for (int i = 0; i < 30; i++)
             {
                 rules[i] = new Rule(
                     (Operation)rnd.Next(Operation.GetValues(typeof(Operation)).Length),
                     (Edgework)rnd.Next(Edgework.GetValues(typeof(Edgework)).Length)
                 );
             }
+
+            grid = new Color[10, 10];
+            do
+            {
+                for (int i = 0; i < 10; i++)
+                {
+                    for (int j = 0; j < 10; j++)
+                    {
+                        grid[i, j] = colorDictionary.Keys.ElementAt(rnd.Next(colorDictionary.Count));
+                    }
+                }
+            } while(DuplicateGridConfiguration());
         }
+
+        string s = "";
+        for (int i = 0; i < 10; i++)
+        {
+            List<string> line = new List<string>();
+            for (int j = 0; j < 10; j++)
+            {
+                line.Add(colorStringDict[grid[i, j]].ToUpper()[0].ToString());
+            }
+            s += string.Join(" ", line.ToArray()) + "\n";
+        }
+        Logging("Grid:\n" + s);
+
+
+
+        upButton.OnInteract += delegate () { upButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Up, inputTime, false)); return false; };
+        downButton.OnInteract += delegate () { downButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Down, inputTime, false)); return false; };
+
+        leftButton.OnInteract += delegate () { leftButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Left, inputTime, false)); return false; };
+        rightButton.OnInteract += delegate () { rightButton.AddInteractionPunch(1f);  if (!disableButtons) StartCoroutine(Rotate(Rotation.Right, inputTime, false)); return false; };
+
+        clockButton.OnInteract += delegate () { clockButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Clock, inputTime, false)); return false; };
+        counterButton.OnInteract += delegate () { counterButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Counter, inputTime, false)); return false; };
+        resetButton.OnInteract += delegate () { resetButton.AddInteractionPunch(1f); if (!disableButtons && !rotating && !timerStarted) StartCoroutine(ResetButton(true)); return false; };
+
+        startButton.OnInteract += delegate () { startButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(StartButton()); return false; };
+
+
+        oppositeMoves = new Dictionary<Rotation, Rotation>()
+        {
+            [Rotation.Up] = Rotation.Down,
+            [Rotation.Down] = Rotation.Up,
+            [Rotation.Left] = Rotation.Right,
+            [Rotation.Right] = Rotation.Left,
+            [Rotation.Counter] = Rotation.Clock,
+            [Rotation.Clock] = Rotation.Counter,
+        };
+    }
+
+    void Start()
+    {
         SetCube();
-        GetEdgework();
         GetAnswer();
         ResetModule();
 
@@ -287,7 +317,7 @@ public class Cube : MonoBehaviour
         Quaternion fromAngle = cube.transform.localRotation;
         currentRotation = Quaternion.Euler(axis) * currentRotation;
 
-        for (var t = 0f; t < 1; t += Time.deltaTime / maxTime)
+        for (float t = 0f; t < 1; t += Time.deltaTime / maxTime)
         {
             cube.transform.localRotation = Quaternion.Lerp(fromAngle, currentRotation, t);
             yield return null;
@@ -410,48 +440,21 @@ public class Cube : MonoBehaviour
         bottomColorBlind = downSticker.transform.Find("Text").GetComponent<TextMesh>();
     }
 
-
-    void GetEdgework()
-    {
-        serialNumber = Bomb.GetSerialNumber().ToUpper();
-
-        batteryCount = Bomb.GetBatteryCount();
-        holderCount = Bomb.GetBatteryHolderCount();
-        aaBatteryCount = 2 * (batteryCount - holderCount);
-        dBatteryCount = 2 * holderCount - batteryCount;
-
-        litIndicatorNum = Bomb.GetOnIndicators().Count();
-        unlitIndicatorNum = Bomb.GetOffIndicators().Count();
-         
-        portPlates = Bomb.GetPortPlateCount();
-
-        digitsInSerialNum = serialNumber.Count(c => Char.IsDigit(c));
-        lettersInSerialNum = serialNumber.Length - digitsInSerialNum;
-        constantsInSerialNum = Bomb.GetSerialNumberLetters().Count(c => !IsVowel(c));
-    }
-
     void SetCube()
     {
-        if (debug)
-        {
-            row = 3;
-            col = 0;
-        }
-
-        else
+        if (!debug)
         {
             row = Rnd.Range(0, 10);
             col = Rnd.Range(0, 10);
         }
-     
+
 
         topFace = grid[row, col];
-        frontFace = grid[(row + 1) % 10, col];
-        leftFace = grid[row, col - 1 < 0 ? 9 : col - 1];
-        backFace = grid[row - 1 < 0 ? 9 : row - 1, col];
-        rightFace = grid[row, (col + 1) % 10];
-        bottomFace = grid[(row + 2) % 10, col];
-
+        frontFace = grid[Modulo(row + 1, 10), col];
+        leftFace = grid[row, Modulo(col - 1, 10)];
+        backFace = grid[Modulo(row - 1, 10), col];
+        rightFace = grid[row, Modulo(col + 1, 10)];
+        bottomFace = grid[Modulo(row + 2, 10), col];
 
         upSticker.material = colorDictionary[topFace];
         leftSticker.material = colorDictionary[leftFace];
@@ -510,7 +513,7 @@ public class Cube : MonoBehaviour
     void GetAnswer()
     {
         List<int> nums = new List<int>();
-
+        string serialNumber = Bomb.GetSerialNumber();
         for (int i = 0; i < 6; i++)
         {
             char c = serialNumber[i];
@@ -532,17 +535,7 @@ public class Cube : MonoBehaviour
 
         Color[] faceColorOrder = new Color[] { topFace, leftFace, frontFace, rightFace, bottomFace };
 
-        Dictionary<Color, string> colorStringDict = new Dictionary<Color, string>()
-        {
-            [g] = "green",
-            [b] = "blue",
-            [r] = "red",
-            [w] = "white",
-            [y] = "yellow",
-            [o] = "orange",
-        };
-
-        Debug.Log("Rule count: " + rules.Length);
+        
 
         for (int i = 0; i < 5; i++)
         {
@@ -600,8 +593,16 @@ public class Cube : MonoBehaviour
                 log += $"Multiplying {oldNum} by {edgeworkName} ({edgeworkNum}).";
                 break;
             case Operation.Divide:
-                newNum = oldNum / edgeworkNum;
-                log += $"Dividing {oldNum} by {edgeworkName} ({edgeworkNum}).";
+                if (edgeworkNum == 0)
+                {
+                    log += $"Dividing {oldNum} by {edgeworkName}. Can't divide by 0, so we divide by 1.";
+                    newNum = oldNum;
+                }
+                else
+                { 
+                    newNum = oldNum / edgeworkNum;
+                    log += $"Dividing {oldNum} by {edgeworkName} ({edgeworkNum}).";
+                }
                 break;
             default:
                 throw new Exception(string.Format("Invalid operation: {0}", rule.operation));
@@ -610,233 +611,6 @@ public class Cube : MonoBehaviour
         return newNum;
     }
 
-    int GetTopNewNumber(int oldNum)
-    {
-        int newNum;
-        string log = "Top Face is ";
-        if (topFace == g)
-        {
-            newNum = oldNum + aaBatteryCount;
-            log += "green. Adding AA battery count.";
-        }
-
-        else if (topFace == b)
-        {
-            newNum = oldNum + dBatteryCount;
-            log += "blue. Adding D battery count.";
-        }
-
-        else if(topFace == r)
-        {
-            newNum = oldNum + batteryCount;
-            log += "red. Adding battery count.";
-        }
-
-        else if (topFace == w)
-        {
-            newNum = oldNum - aaBatteryCount;
-            log += "white. Subtracting AA battery count.";
-        }
-
-        else if(topFace == y)
-        {
-            newNum = oldNum - dBatteryCount;
-            log += "yellow. Subtracting D battery count.";
-        }
-
-        else
-        {
-            newNum = oldNum - batteryCount;
-            log += "oranage. Subtracting battery count.";
-        }
-
-        Logging(log);
-
-        return newNum;
-    }
-    int GetLeftNewNumber(int oldNum)
-    {
-        int newNum;
-        string log = "Left Face is ";
-
-        if (leftFace == g)
-        {
-            newNum = oldNum + Bomb.GetPorts().Count(x => x.ToUpper() == "STEREORCA");
-            log += "green. Adding Stereo RCA ports.";
-        }
-
-        else if (leftFace == b)
-        {
-            newNum = oldNum + Bomb.GetPorts().Count(x => x.ToUpper() == "SERIAL");
-            log += "blue. Adding Serial ports.";
-
-        }
-
-        else if (leftFace == r)
-        {
-            newNum = oldNum + Bomb.GetPorts().Count(x => x.ToUpper() == "DVI");
-            log += "red. Adding DVI-D ports.";
-        }
-
-        else if (leftFace == w)
-        {
-            newNum = oldNum + Bomb.GetPorts().Count(x => x.ToUpper() == "PS2");
-            log += "white. Adding PS/2 ports.";
-        }
-
-        else if (leftFace == y)
-        {
-            newNum = oldNum + Bomb.GetPorts().Count(x => x.ToUpper() == "PARALLEL");
-            log += "yellow. Adding Parallel ports.";
-        }
-
-        else
-        { 
-            newNum = oldNum + Bomb.GetPorts().Count(x => x.ToUpper() == "RJ45");
-            log += "orange. Adding RJ-45 ports.";
-        }
-
-        Logging(log);
-
-        return newNum;
-    }
-    int GetFrontNewNumber(int oldNum)
-    {
-        int newNum;
-        string log = "Front Face is ";
-        if (frontFace == g)
-        {
-            newNum = oldNum + litIndicatorNum;
-            log += "green. Adding lit indicators.";
-
-        }
-
-        else if (frontFace == b)
-        {
-            newNum = oldNum - unlitIndicatorNum;
-            log += "blue. Subtracting unlit indicators.";
-        }
-
-        else if (frontFace == r)
-        {
-            newNum = oldNum - litIndicatorNum;
-            log += "red. Subtracting lit indicators.";
-        }
-
-        else if (frontFace == w)
-        {
-            newNum = oldNum + unlitIndicatorNum;
-            log += "white. Adding unlit indicators.";
-        }
-
-        else if (frontFace == y)
-        {
-            newNum = oldNum * unlitIndicatorNum;
-            log += "yellow. Mulitplying unlit indicators.";
-        }
-
-        else
-        {
-            newNum = oldNum * litIndicatorNum; ;
-            log += "orange. Mulitplying unlit indicators.";
-        }
-
-
-        Logging(log);
-        return newNum;
-    }
-    int GetRightNewNumber(int oldNum)
-    {
-        int newNum;
-        string log = "Right Face is ";
-
-        if (rightFace == g)
-        {
-            newNum = oldNum + digitsInSerialNum;
-            log += "green. Adding digits in serial number.";
-        }
-
-        else if (rightFace == b)
-        {
-            newNum = oldNum + constantsInSerialNum;
-            log += "blue. Adding consonants in serial number.";
-        }
-
-        else if (rightFace == r)
-        {
-            newNum = oldNum + lettersInSerialNum;
-            log += "red. Adding letters in serial number.";
-        }
-
-        else if (rightFace == w)
-        {
-            newNum = oldNum - lettersInSerialNum;
-            log += "white. Subtracting letters in serial number.";
-        }
-
-        else if (rightFace == y)
-        {
-            newNum = oldNum - digitsInSerialNum;
-            log += "yellow. Subtracting digits in serial number.";
-        }
-
-        else
-        { 
-            newNum = oldNum + (lettersInSerialNum - constantsInSerialNum);
-            log += "orange. Adding vowels in serial number.";
-        }
-
-        Logging(log);
-        return newNum;
-    }
-    int GetBottomNewNumber(int oldNum)
-    {
-        int newNum;
-        string log = "Down Face is ";
-        if (bottomFace == g)
-        {
-            newNum = oldNum - portPlates;
-            log += "green. Subtracting port plates";
-        }
-
-        else if (bottomFace == b)
-        {
-            newNum = oldNum + 4;
-            log += "blue. Adding 4.";
-        }
-
-        else if(bottomFace == r)
-        {
-            newNum = oldNum + portPlates;
-            log += "red. Adding port plates.";
-        }
-
-        else if(bottomFace == w)
-        {
-            newNum = oldNum * portPlates;
-            log += "white. Multiplying port plates.";
-        }
-
-        else if(bottomFace == y)
-        {
-            newNum = oldNum * 2;
-            log += "yellow. Multiplying 2.";
-        }
-
-        else
-        {
-            newNum = oldNum + 8;
-            log += "orange. Adding 8.";
-        }
-
-        Logging(log);
-        return newNum;
-    }
-
-    bool IsVowel(char c)
-    {
-        return "AEIOU".Contains(c);
-    }
     void Logging(string log)
     {
         Debug.LogFormat($"[1x1x1 Rubik's Cube #{ModuleId}] {log}");
@@ -951,9 +725,71 @@ public class Cube : MonoBehaviour
         }
     }
 
+    int Modulo(int num, int mod)
+    {
+        return (num % mod + mod) % mod;
+    }
+
 
     bool ValidCommand(string[] s)
     {
         return s.Count(x => !new string[] { "U", "L", "R", "D", "C", "CC" }.Contains(x)) == 0;
+    }
+
+    //Write a function that returns if a grid has duplicate net of colors
+    bool DuplicateGridConfiguration()
+    {
+        List<CubeColor> colorList = new List<CubeColor>();
+        for (int row = 0; row < 10; row++)
+        {
+            for (int col = 0; col < 10; col++)
+            {
+                Color topColor = grid[row, col];
+                Color leftColor = grid[row, Modulo(col - 1, 10)];
+                Color frontColor = grid[Modulo(row + 1, 10), col];
+                Color rightColor = grid[row, Modulo(col + 1, 10)];
+                Color bottomColor = grid[Modulo(row + 2, 10), col];
+                Color backColor = grid[Modulo(row - 1, 10), col];
+
+                colorList.Add(new CubeColor(topColor, leftColor, frontColor, rightColor, bottomColor, backColor));
+            }
+        }
+
+        return colorList.Distinct().Count() != colorList.Count;
+    }
+
+    //Debug function to set the cube's row and column to a specific value
+    public void Initialize(int row, int col)
+    {
+        this.row = row;
+        this.col = col;
+        debug = true;
+    }
+}
+
+
+
+public class CubeColor
+{
+    public Color Top { get; set; }
+    public Color Left { get; set; }
+    public Color Front { get; set; }
+    public Color Right { get; set; }
+    public Color Bottom { get; set; }
+    public Color Back { get; set; }
+    public CubeColor(Color top, Color left, Color front, Color right, Color bottom, Color back)
+    {
+        Top = top;
+        Left = left;
+        Front = front;
+        Right = right;
+        Bottom = bottom;
+        Back = back;
+    }
+
+    public bool Equals(CubeColor other)
+    {
+        if (ReferenceEquals(this, other)) return true;
+        return Top == other.Top && Left == other.Left && Front == other.Front && Right == other.Right && Bottom == other.Bottom && Back == other.Back;
     }
 }

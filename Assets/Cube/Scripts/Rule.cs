@@ -35,6 +35,7 @@ public enum Edgework
 
     //Serial number
     SerialDigitCount,
+    SerialDigitSum,
     SerialLetters,
     SerialConsonants,
     SerialVowels,
@@ -84,6 +85,8 @@ public class Rule {
                 return bomb.GetPortPlateCount();
             case Edgework.RCAPort:
                 return bomb.GetPorts().Count(x => x.ToUpper() == "STEREORCA");
+            case Edgework.PS2Port:
+                return bomb.GetPorts().Count(x => x.ToUpper() == "PS2");
             case Edgework.SerialPort:
                 return bomb.GetPorts().Count(x => x.ToUpper() == "SERIAL");
             case Edgework.DVIPort:
@@ -99,6 +102,8 @@ public class Rule {
             case Edgework.UnlitIndicators:
                 return bomb.GetOffIndicators().Count();
             case Edgework.SerialDigitCount:
+                return bomb.GetSerialNumberNumbers().Count();
+            case Edgework.SerialDigitSum:
                 return bomb.GetSerialNumberNumbers().Sum();
             case Edgework.SerialLetters:
                 return bomb.GetSerialNumberLetters().Count();
@@ -150,7 +155,9 @@ public class Rule {
             case Edgework.PortPlates:
                 return "port plates";
             case Edgework.RCAPort:
-                return "RCA ports";
+                return "Stereo RCA ports";
+            case Edgework.PS2Port:
+                return "PS/2 ports";
             case Edgework.SerialPort:
                 return "Serial ports";
             case Edgework.DVIPort:
@@ -167,6 +174,8 @@ public class Rule {
                 return "unlit indicators";
             case Edgework.SerialDigitCount:
                 return "digits in serial number";
+            case Edgework.SerialDigitSum:
+                return "sum of digits in serial number";
             case Edgework.SerialLetters:
                 return "letters in serial number";
             case Edgework.SerialConsonants:

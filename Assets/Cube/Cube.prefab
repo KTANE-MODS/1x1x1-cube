@@ -479,6 +479,7 @@ GameObject:
   - component: {fileID: 114682727881334836}
   - component: {fileID: 114319793823312390}
   - component: {fileID: 114586414744698452}
+  - component: {fileID: 114671978421681450}
   m_Layer: 0
   m_Name: Cube
   m_TagString: Untagged
@@ -3277,6 +3278,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fc7655a19d5d566418e940c215462f3f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  RuleSeedable: {fileID: 114671978421681450}
   Bomb: {fileID: 114088049086094832}
   Audio: {fileID: 114581625299176378}
   redMaterial: {fileID: 2100000, guid: 72ec33bbb3da1fe4eb20dd692218b5ab, type: 2}
@@ -3285,6 +3287,7 @@ MonoBehaviour:
   greenMaterial: {fileID: 2100000, guid: 04aeae1131f723a4287ef79482dc7f60, type: 2}
   blueMaterial: {fileID: 2100000, guid: 49e0a9efbe7c6794d89ba5382afe0a86, type: 2}
   whiteMaterial: {fileID: 2100000, guid: 935b4108daa9c324d98ae11a20488137, type: 2}
+  debug: 0
 --- !u!114 &114328053532406266
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3595,6 +3598,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShaderNames:
   - GUI/KT 3D Text
+--- !u!114 &114671978421681450
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1676409040304040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adf69c2de51bd3c43bbd9bc22578ee08, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _seed: 1
 --- !u!114 &114672922349938996
 MonoBehaviour:
   m_ObjectHideFlags: 1

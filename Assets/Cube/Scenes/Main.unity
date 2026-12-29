@@ -156,6 +156,11 @@ Prefab:
       propertyPath: m_Name
       value: Cube Module
       objectReference: {fileID: 0}
+    - target: {fileID: 114319793823312390, guid: 1c2208c64e22bca478f824b6c4943b7d,
+        type: 2}
+      propertyPath: rowDebug
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_ParentPrefab: {fileID: 100100000, guid: 1c2208c64e22bca478f824b6c4943b7d, type: 2}
   m_IsPrefabParent: 0
