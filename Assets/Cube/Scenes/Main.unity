@@ -161,6 +161,11 @@ Prefab:
       propertyPath: rowDebug
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 114671978421681450, guid: 1c2208c64e22bca478f824b6c4943b7d,
+        type: 2}
+      propertyPath: _seed
+      value: 2649
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_ParentPrefab: {fileID: 100100000, guid: 1c2208c64e22bca478f824b6c4943b7d, type: 2}
   m_IsPrefabParent: 0

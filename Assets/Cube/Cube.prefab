@@ -3288,6 +3288,8 @@ MonoBehaviour:
   blueMaterial: {fileID: 2100000, guid: 49e0a9efbe7c6794d89ba5382afe0a86, type: 2}
   whiteMaterial: {fileID: 2100000, guid: 935b4108daa9c324d98ae11a20488137, type: 2}
   debug: 0
+  row: 0
+  col: 0
 --- !u!114 &114328053532406266
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3545,7 +3547,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c1cfb889a07d5fd4e9baed7960bb397f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _colorblindMode: 0
+  _colorblindMode: 1
 --- !u!114 &114624894009494294
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -3609,7 +3611,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: adf69c2de51bd3c43bbd9bc22578ee08, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _seed: 1
+  _seed: 2649
 --- !u!114 &114672922349938996
 MonoBehaviour:
   m_ObjectHideFlags: 1
