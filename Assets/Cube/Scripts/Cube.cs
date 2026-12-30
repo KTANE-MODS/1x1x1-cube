@@ -1,5 +1,4 @@
-﻿using HarmonyLib;
-using KModkit;
+﻿using KModkit;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -203,8 +202,6 @@ public class Cube : MonoBehaviour
             s += string.Join(" ", line.ToArray()) + "\n";
         }
         Logging("Grid:\n" + s);
-
-
 
         upButton.OnInteract += delegate () { upButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Up, inputTime, false)); return false; };
         downButton.OnInteract += delegate () { downButton.AddInteractionPunch(1f); if (!disableButtons) StartCoroutine(Rotate(Rotation.Down, inputTime, false)); return false; };
@@ -769,7 +766,7 @@ public class Cube : MonoBehaviour
 
 
 
-public class CubeColor
+public class CubeColor : IEquatable<CubeColor>
 {
     public Color Top { get; set; }
     public Color Left { get; set; }
@@ -789,7 +786,30 @@ public class CubeColor
 
     public bool Equals(CubeColor other)
     {
+        if (ReferenceEquals(other, null)) return false;
         if (ReferenceEquals(this, other)) return true;
-        return Top == other.Top && Left == other.Left && Front == other.Front && Right == other.Right && Bottom == other.Bottom && Back == other.Back;
+        return Top == other.Top && 
+               Left == other.Left && 
+               Front == other.Front && 
+               Right == other.Right && 
+               Bottom == other.Bottom && 
+               Back == other.Back;
+    }
+
+    public override bool Equals(object obj) => Equals(obj as CubeColor);
+
+    public override int GetHashCode()
+    {
+        unchecked //Prevents OverflowException when multiplying and adding hashes.
+        {
+            int hash = 17;
+            hash = hash * 31 + Top.GetHashCode();
+            hash = hash * 31 + Left.GetHashCode();
+            hash = hash * 31 + Front.GetHashCode();
+            hash = hash * 31 + Right.GetHashCode();
+            hash = hash * 31 + Bottom.GetHashCode();
+            hash = hash * 31 + Back.GetHashCode();
+            return hash;
+        }
     }
 }
