@@ -439,7 +439,7 @@ public class Cube : MonoBehaviour
 
     void SetCube()
     {
-        if (!debug)
+        if (!(debug && Application.isEditor))
         {
             row = Rnd.Range(0, 10);
             col = Rnd.Range(0, 10);
